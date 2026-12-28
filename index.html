@@ -1,1 +1,597 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>หารทริป (TripSplit)</title>
+  <link rel="icon" type="image/png" href="icon.png?v=3" sizes="512x512" />
+  <link rel="apple-touch-icon" href="icon.png?v=3" />
+  <link rel="manifest" href="manifest.json?v=3" />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pink: #FBB1BD;
+      --yellow: #F0F696;
+      --green: #97F7D2;
+      --purple: #F485FC;
+      --bg: #FAF8FA;
+      --card: #FFFFFF;
+      --text: #3A2E39;
+      --muted: #8E7F8C;
+      --border: #F0E6EE;
+    }
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
+    .header {
+      background: linear-gradient(135deg, var(--pink), var(--yellow));
+      padding: 18px 20px;
+      border-radius: 24px;
+      box-shadow: 0 8px 20px rgba(251, 177, 189, 0.35);
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 { margin: 0; font-size: 1.35rem; font-weight: 700; color: #3A2E39; }
+    .header p { margin: 2px 0 0; font-size: 0.8rem; color: #5C4B5A; }
+    .sync-badge {
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.85);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; }
+    .dot.online { background: #10B981; box-shadow: 0 0 6px #10B981; }
+    .dot.syncing { background: #F59E0B; }
 
+    .room-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .room-bar input {
+      flex: 1;
+      min-width: 120px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #FCF9FC;
+    }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-pink { background: var(--pink); color: #3A2E39; }
+    .btn-green { background: var(--green); color: #1E4638; }
+    .btn-yellow { background: var(--yellow); color: #4A4D14; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-light { background: #F3EDF2; color: var(--text); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 10px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(58, 46, 57, 0.04);
+      border: 1px solid var(--border);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.02rem; display: flex; justify-content: space-between; align-items: center; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip {
+      background: #FFF0F3;
+      border: 1px solid var(--pink);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip button {
+      background: none; border: none; color: #D95370; font-weight: 700; cursor: pointer; padding: 0; font-size: 1rem; line-height: 1;
+    }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #FCF9FC;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 500; }
+
+    .split-box {
+      background: #FBF7FA;
+      border: 1px dashed var(--pink);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .split-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #F0E6EE;
+      gap: 8px;
+    }
+    .split-item:last-child { border-bottom: none; }
+
+    .expense-item {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #FFFCFE;
+    }
+    .expense-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .expense-title { font-weight: 600; font-size: 0.95rem; }
+    .expense-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .expense-amount { font-weight: 700; color: #C04D6B; font-size: 1rem; white-space: nowrap; }
+    .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; cursor: pointer; }
+
+    .debt-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #F2FDF8;
+      border: 1px solid var(--green);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      gap: 8px;
+    }
+    .debt-item.paid { background: #F5F2F5; border-color: #E0D8DF; opacity: 0.7; }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 999; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal.active { display: flex; }
+    .modal img { max-width: 100%; max-height: 85vh; border-radius: 16px; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🐾 หารทริป (TripSplit)</h1>
+        <p>แชร์ลิงก์ให้เพื่อน ซิงก์ยอดสดๆ ข้ามเครื่อง</p>
+      </div>
+      <div class="sync-badge"><span class="dot" id="syncDot"></span><span id="syncText">กำลังเชื่อมต่อ...</span></div>
+    </div>
+
+    <!-- ห้องทริปสำหรับแชร์ให้เพื่อน -->
+    <div class="room-bar">
+      <span style="font-size:0.82rem;font-weight:600;">🏷️ รหัสทริป:</span>
+      <input type="text" id="roomInput" value="trip-default" placeholder="เช่น bangkok-2026" />
+      <button class="btn btn-yellow btn-sm" onclick="switchRoom()">เปลี่ยนห้อง</button>
+      <button class="btn btn-green btn-sm" onclick="copyShareLink()">คัดลอกลิงก์แชร์</button>
+    </div>
+
+    <!-- 1. สมาชิกในทริป -->
+    <div class="card">
+      <h2>👥 สมาชิกในทริป</h2>
+      <div class="chips" id="memberList"></div>
+      <div class="row" style="margin-bottom:0;">
+        <input type="text" id="newMember" placeholder="ชื่อเพื่อน เช่น นนท์, มายด์, เต้" onkeypress="if(event.key==='Enter') addMember()" />
+        <button class="btn btn-pink" onclick="addMember()" style="white-space:nowrap;">+ เพิ่ม</button>
+      </div>
+    </div>
+
+    <!-- 2. เพิ่มรายการจ่าย -->
+    <div class="card">
+      <h2>🧾 เพิ่มรายการจ่าย</h2>
+      <div class="row">
+        <div style="flex:1.6;">
+          <label>รายการ</label>
+          <input type="text" id="expTitle" placeholder="เช่น ค่าชาบู, ค่าที่พัก" />
+        </div>
+        <div style="flex:1;">
+          <label>จำนวนเงิน (บาท)</label>
+          <input type="number" id="expAmount" placeholder="0" min="0" step="0.01" oninput="updateSplitPreview()" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1;">
+          <label>ใครเป็นคนจ่ายก่อน?</label>
+          <select id="expPayer"></select>
+        </div>
+        <div style="flex:1;">
+          <label>วิธีหาร</label>
+          <select id="expSplitType" onchange="renderSplitControls()">
+            <option value="equal">หารเท่ากันทุกคน</option>
+            <option value="custom">กำหนดยอดเอง (ไม่เท่ากัน)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="split-box" id="splitBox"></div>
+
+      <div style="margin-top:10px;">
+        <label>แนบรูปบิล/ใบเสร็จ (ย่อขนาดอัตโนมัติเพื่อซิงก์ไว)</label>
+        <input type="file" id="expReceipt" accept="image/*" style="font-size:0.82rem;" />
+      </div>
+
+      <button class="btn btn-purple" style="width:100%; margin-top:12px; padding:12px;" onclick="addExpense()">
+        💾 บันทึกรายการ & ซิงก์ให้เพื่อน
+      </button>
+    </div>
+
+    <!-- 3. สรุปยอดที่ต้องโอน -->
+    <div class="card">
+      <h2>💸 สรุปยอดที่ต้องโอนคืน</h2>
+      <div id="debtList"><p style="font-size:0.85rem;color:var(--muted);margin:0;">ยังไม่มีรายการค้างชำระ</p></div>
+    </div>
+
+    <!-- 4. ประวัติรายการจ่าย -->
+    <div class="card">
+      <h2>
+        <span>📋 รายการจ่ายทั้งหมด</span>
+        <span id="totalSpent" style="font-size:0.9rem;color:#C04D6B;">รวม 0 ฿</span>
+      </h2>
+      <div id="expenseList"></div>
+    </div>
+  </div>
+
+  <!-- Modal ดูรูปบิล/สลิป -->
+  <div class="modal" id="imgModal" onclick="this.classList.remove('active')">
+    <img id="modalImg" src="" alt="รูปบิล/สลิป" />
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDsgg2aWLbzmKhLyasibO2IR36hms-H-Hk",
+      authDomain: "rutachard.firebaseapp.com",
+      projectId: "rutachard",
+      storageBucket: "rutachard.firebasestorage.app",
+      messagingSenderId: "202579868780",
+      appId: "1:202579868780:web:86e5828a8a57f7af0bec49",
+      measurementId: "G-5KL6ZKEW26"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentRoom = (urlParams.get("room") || "trip-default").trim();
+    document.getElementById("roomInput").value = currentRoom;
+
+    let state = {
+      members: ["นนท์", "มายด์", "เต้"],
+      expenses: [],
+      settlements: {}
+    };
+    let unsubscribe = null;
+
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncText");
+      dot.className = "dot " + status;
+      txt.textContent = text;
+    }
+
+    function connectRoom(roomId) {
+      if (unsubscribe) unsubscribe();
+      currentRoom = roomId.replace(/[^a-zA-Z0-9ก-๙_-]/g, "") || "trip-default";
+      document.getElementById("roomInput").value = currentRoom;
+      const newUrl = `${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      window.history.replaceState({}, "", newUrl);
+
+      setSyncStatus("syncing", "กำลังโหลด...");
+      const docRef = doc(db, "trips", currentRoom);
+      unsubscribe = onSnapshot(docRef, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          state = {
+            members: data.members || [],
+            expenses: data.expenses || [],
+            settlements: data.settlements || {}
+          };
+        } else {
+          saveState();
+        }
+        setSyncStatus("online", "ซิงก์สดแล้ว");
+        renderAll();
+      }, (err) => {
+        console.error(err);
+        setSyncStatus("", "เชื่อมต่อไม่สำเร็จ");
+      });
+    }
+
+    async function saveState() {
+      setSyncStatus("syncing", "กำลังบันทึก...");
+      try {
+        await setDoc(doc(db, "trips", currentRoom), state);
+        setSyncStatus("online", "ซิงก์สดแล้ว");
+      } catch (e) {
+        console.error(e);
+        alert("บันทึกไม่สำเร็จ: หากแนบรูปใหญ่เกินไปลองใช้รูปที่เล็กลงนะครับ");
+        setSyncStatus("", "บันทึกล้มเหลว");
+      }
+    }
+
+    // ย่อรูปอัตโนมัติก่อนเก็บใน Firestore เพื่อไม่ให้เกินลิมิต 1MB
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxDim = 600;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.55));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.switchRoom = () => {
+      const r = document.getElementById("roomInput").value.trim();
+      if (r) connectRoom(r);
+    };
+
+    window.copyShareLink = () => {
+      const link = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      navigator.clipboard.writeText(link).then(() => {
+        alert("คัดลอกลิงก์ห้องทริปแล้ว!\nส่งให้เพื่อนในกลุ่มเปิดดูข้อมูลเดียวกันได้เลย:\n" + link);
+      });
+    };
+
+    window.addMember = () => {
+      const input = document.getElementById("newMember");
+      const name = input.value.trim();
+      if (!name || state.members.includes(name)) return;
+      state.members.push(name);
+      input.value = "";
+      saveState();
+    };
+
+    window.removeMember = (name) => {
+      if (!confirm(`ลบ "${name}" ออกจากทริป?`)) return;
+      state.members = state.members.filter(m => m !== name);
+      saveState();
+    };
+
+    window.renderSplitControls = () => {
+      const type = document.getElementById("expSplitType").value;
+      const box = document.getElementById("splitBox");
+      const amount = parseFloat(document.getElementById("expAmount").value) || 0;
+      if (state.members.length === 0) {
+        box.innerHTML = `<span style="font-size:0.82rem;color:var(--muted);">กรุณาเพิ่มสมาชิกก่อน</span>`;
+        return;
+      }
+      if (type === "equal") {
+        box.innerHTML = state.members.map(m => `
+          <div class="split-item">
+            <label style="margin:0;color:var(--text);display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" class="eq-check" value="${m}" checked onchange="updateSplitPreview()" /> ${m}
+            </label>
+            <span class="eq-preview" data-name="${m}" style="font-size:0.85rem;font-weight:600;">0.00 ฿</span>
+          </div>
+        `).join("");
+        updateSplitPreview();
+      } else {
+        const each = (amount / state.members.length).toFixed(2);
+        box.innerHTML = state.members.map(m => `
+          <div class="split-item">
+            <span style="font-size:0.88rem;">${m}</span>
+            <input type="number" class="custom-share" data-name="${m}" value="${amount ? each : ''}" placeholder="0" step="0.01" style="width:110px;padding:6px 8px;" />
+          </div>
+        `).join("");
+      }
+    };
+
+    window.updateSplitPreview = () => {
+      const type = document.getElementById("expSplitType").value;
+      if (type !== "equal") return;
+      const amount = parseFloat(document.getElementById("expAmount").value) || 0;
+      const checks = [...document.querySelectorAll(".eq-check")];
+      const selected = checks.filter(c => c.checked).map(c => c.value);
+      const each = selected.length ? amount / selected.length : 0;
+      document.querySelectorAll(".eq-preview").forEach(el => {
+        el.textContent = selected.includes(el.dataset.name) ? `${each.toFixed(2)} ฿` : `0.00 ฿`;
+      });
+    };
+
+    window.addExpense = async () => {
+      const title = document.getElementById("expTitle").value.trim();
+      const amount = parseFloat(document.getElementById("expAmount").value);
+      const payer = document.getElementById("expPayer").value;
+      const type = document.getElementById("expSplitType").value;
+      const file = document.getElementById("expReceipt").files[0];
+
+      if (!title || !amount || amount <= 0 || !payer) {
+        alert("กรุณากรอกรายการ จำนวนเงิน และคนจ่ายให้ครบครับ");
+        return;
+      }
+
+      const shares = {};
+      if (type === "equal") {
+        const selected = [...document.querySelectorAll(".eq-check:checked")].map(c => c.value);
+        if (selected.length === 0) return alert("กรุณาเลือกคนหารอย่างน้อย 1 คน");
+        const each = amount / selected.length;
+        selected.forEach(m => shares[m] = each);
+      } else {
+        let sum = 0;
+        document.querySelectorAll(".custom-share").forEach(inp => {
+          const val = parseFloat(inp.value) || 0;
+          if (val > 0) {
+            shares[inp.dataset.name] = val;
+            sum += val;
+          }
+        });
+        if (Math.abs(sum - amount) > 0.1) {
+          return alert(`ยอดรวมที่แบ่ง (${sum.toFixed(2)} ฿) ไม่ตรงกับยอดเต็ม (${amount.toFixed(2)} ฿)`);
+        }
+      }
+
+      const receiptData = await compressImage(file);
+      state.expenses.unshift({
+        id: Date.now().toString(),
+        title,
+        amount,
+        payer,
+        shares,
+        receipt: receiptData || null,
+        date: new Date().toLocaleDateString("th-TH")
+      });
+
+      document.getElementById("expTitle").value = "";
+      document.getElementById("expAmount").value = "";
+      document.getElementById("expReceipt").value = "";
+      saveState();
+    };
+
+    window.deleteExpense = (id) => {
+      if (!confirm("ต้องการลบรายการนี้ใช่ไหม?")) return;
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+    };
+
+    window.togglePaid = (key) => {
+      state.settlements[key] = !state.settlements[key];
+      saveState();
+    };
+
+    window.openImg = (src) => {
+      document.getElementById("modalImg").src = src;
+      document.getElementById("imgModal").classList.add("active");
+    };
+
+    function calculateDebts() {
+      const bal = {};
+      state.members.forEach(m => bal[m] = 0);
+      state.expenses.forEach(e => {
+        bal[e.payer] = (bal[e.payer] || 0) + e.amount;
+        Object.entries(e.shares || {}).forEach(([m, amt]) => {
+          bal[m] = (bal[m] || 0) - amt;
+        });
+      });
+
+      const debtors = [], creditors = [];
+      Object.entries(bal).forEach(([m, b]) => {
+        if (b < -0.01) debtors.push({ name: m, amt: -b });
+        else if (b > 0.01) creditors.push({ name: m, amt: b });
+      });
+
+      const results = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amt, creditors[j].amt);
+        results.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+        debtors[i].amt -= pay;
+        creditors[j].amt -= pay;
+        if (debtors[i].amt < 0.01) i++;
+        if (creditors[j].amt < 0.01) j++;
+      }
+      return results;
+    }
+
+    function renderAll() {
+      // สมาชิก
+      document.getElementById("memberList").innerHTML = state.members.map(m => `
+        <span class="chip">${m} <button onclick="removeMember('${m}')">&times;</button></span>
+      `).join("");
+
+      const payerSel = document.getElementById("expPayer");
+      const prev = payerSel.value;
+      payerSel.innerHTML = state.members.map(m => `<option value="${m}">${m}</option>`).join("");
+      if (state.members.includes(prev)) payerSel.value = prev;
+
+      renderSplitControls();
+
+      // สรุปยอดโอน
+      const debts = calculateDebts();
+      const debtEl = document.getElementById("debtList");
+      if (debts.length === 0) {
+        debtEl.innerHTML = `<p style="font-size:0.85rem;color:var(--muted);margin:0;">เคลียร์ยอดครบแล้ว ไม่มีรายการค้างชำระ 🎉</p>`;
+      } else {
+        debtEl.innerHTML = debts.map(d => {
+          const key = `${d.from}->${d.to}`;
+          const isPaid = !!state.settlements[key];
+          return `
+            <div class="debt-item ${isPaid ? 'paid' : ''}">
+              <span><b>${d.from}</b> → โอนให้ <b>${d.to}</b> <strong style="color:#0D6E52;">${d.amount.toFixed(2)} ฿</strong></span>
+              <button class="btn btn-sm ${isPaid ? 'btn-light' : 'btn-green'}" onclick="togglePaid('${key}')">
+                ${isPaid ? 'โอนแล้ว ✓' : 'ทำเครื่องหมายว่าโอนแล้ว'}
+              </button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // รายการจ่ายทั้งหมด
+      const total = state.expenses.reduce((s, e) => s + e.amount, 0);
+      document.getElementById("totalSpent").textContent = `รวม ${total.toFixed(2)} ฿`;
+      const listEl = document.getElementById("expenseList");
+      if (state.expenses.length === 0) {
+        listEl.innerHTML = `<p style="font-size:0.85rem;color:var(--muted);margin:0;">ยังไม่มีรายการจ่าย เพิ่มรายการแรกด้านบนได้เลย</p>`;
+      } else {
+        listEl.innerHTML = state.expenses.map(e => {
+          const shareText = Object.entries(e.shares || {}).map(([m, a]) => `${m}: ${Number(a).toFixed(0)}฿`).join(", ");
+          return `
+            <div class="expense-item">
+              <div class="expense-top">
+                <div>
+                  <div class="expense-title">${e.title}</div>
+                  <div class="expense-meta">จ่ายโดย <b>${e.payer}</b> • ${e.date}</div>
+                  <div class="expense-meta">หาร: ${shareText}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="expense-amount">${e.amount.toFixed(2)} ฿</div>
+                  <button class="btn btn-sm btn-light" style="margin-top:4px;color:#C04D6B;" onclick="deleteExpense('${e.id}')">ลบ</button>
+                </div>
+              </div>
+              ${e.receipt ? `<img src="${e.receipt}" class="thumb" onclick="openImg('${e.receipt}')" title="แตะเพื่อดูรูปใหญ่" />` : ""}
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    connectRoom(currentRoom);
+  </script>
+</body>
+</html>

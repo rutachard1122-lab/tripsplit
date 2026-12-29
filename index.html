@@ -3,267 +3,469 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>หารทริป (TripSplit)</title>
+  <title>หารทริป (TripSplit) - จัดการรายจ่ายกลุ่ม & หารค่าใช้จ่าย</title>
   <link rel="icon" type="image/png" href="icon.png?v=4" sizes="512x512" />
   <link rel="apple-touch-icon" href="icon.png?v=4" />
   <link rel="manifest" href="manifest.json?v=4" />
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans Thai & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'] },
+          colors: {
+            ink: { 900: '#231F2A', 700: '#453F52', 500: '#696278', 400: '#8B839C' },
+            canvas: '#FFFFFF', cream: '#FFFDFC',
+            ppink: { 50: '#FFF5F7', 100: '#FFE8EC', 200: '#FDD1D9', 400: '#FBB1BD', 500: '#F693A4', 600: '#D45A72', 700: '#AD3B54' },
+            pyellow: { 50: '#FEFFEC', 100: '#FAFCCD', 200: '#F5F9A8', 400: '#F0F696', 500: '#E2EC68', 600: '#878E1C', 700: '#646A0E' },
+            pmint: { 50: '#F2FEF9', 100: '#E0FCF1', 200: '#C0F9E3', 400: '#97F7D2', 500: '#68ECBC', 600: '#168B63', 700: '#0E6B4B' },
+            porchid: { 50: '#FFF4FF', 100: '#FDE6FE', 200: '#F9C6FC', 400: '#F485FC', 500: '#E65DF1', 600: '#A92EB5', 700: '#831D8E' }
+          }
+        }
+      }
+    }
+  </script>
   <style>
-    :root {
-      --pink: #FBB1BD;
-      --yellow: #F0F696;
-      --green: #97F7D2;
-      --purple: #F485FC;
-      --bg: #FAF8FA;
-      --card: #FFFFFF;
-      --text: #3A2E39;
-      --muted: #8E7F8C;
-      --border: #F0E6EE;
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(circle at 8% 0%, rgba(251, 177, 189, 0.24) 0%, rgba(251, 177, 189, 0) 42%),
+        radial-gradient(circle at 92% 4%, rgba(151, 247, 210, 0.24) 0%, rgba(151, 247, 210, 0) 44%),
+        radial-gradient(circle at 50% 0%, rgba(244, 133, 252, 0.10) 0%, rgba(244, 133, 252, 0) 38%);
+      color: #231F2A;
+      -webkit-tap-highlight-color: transparent;
     }
-    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
-    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
-    .header {
-      background: linear-gradient(135deg, var(--pink), var(--yellow));
-      padding: 18px 20px;
-      border-radius: 24px;
-      box-shadow: 0 8px 20px rgba(251, 177, 189, 0.35);
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+    .tab-active { color: #831D8E; border-bottom: 3px solid #F485FC; font-weight: 600; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-backdrop { background-color: rgba(35, 31, 42, 0.25); backdrop-filter: blur(6px); }
+    .soft-card {
+      background-color: #FFFFFF;
+      border: 1px solid #F3EBF6;
+      box-shadow: 0 10px 28px -8px rgba(244, 133, 252, 0.14), 0 4px 14px -4px rgba(151, 247, 210, 0.16);
     }
-    .header h1 { margin: 0; font-size: 1.35rem; font-weight: 700; color: #3A2E39; }
-    .header p { margin: 2px 0 0; font-size: 0.8rem; color: #5C4B5A; }
-    .sync-badge {
-      font-size: 0.72rem;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.85);
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; }
-    .dot.online { background: #10B981; box-shadow: 0 0 6px #10B981; }
-    .dot.syncing { background: #F59E0B; }
-
-    .room-bar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .room-bar input {
-      flex: 1;
-      min-width: 120px;
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      font-size: 0.9rem;
-      font-weight: 600;
-      background: #FCF9FC;
-    }
-    .btn {
-      border: none;
-      border-radius: 14px;
-      padding: 9px 14px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: transform 0.1s;
-    }
-    .btn:active { transform: scale(0.96); }
-    .btn-pink { background: var(--pink); color: #3A2E39; }
-    .btn-green { background: var(--green); color: #1E4638; }
-    .btn-yellow { background: var(--yellow); color: #4A4D14; }
-    .btn-purple { background: var(--purple); color: #fff; }
-    .btn-light { background: #F3EDF2; color: var(--text); }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 10px; }
-
-    .card {
-      background: var(--card);
-      border-radius: 22px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 4px 16px rgba(58, 46, 57, 0.04);
-      border: 1px solid var(--border);
-    }
-    .card h2 { margin: 0 0 12px; font-size: 1.02rem; display: flex; justify-content: space-between; align-items: center; }
-
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .chip {
-      background: #FFF0F3;
-      border: 1px solid var(--pink);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .chip button {
-      background: none; border: none; color: #D95370; font-weight: 700; cursor: pointer; padding: 0; font-size: 1rem; line-height: 1;
-    }
-    .row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
-    input[type="text"], input[type="number"], select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: #FCF9FC;
-      font-size: 0.9rem;
-      color: var(--text);
-    }
-    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 500; }
-
-    .split-box {
-      background: #FBF7FA;
-      border: 1px dashed var(--pink);
-      border-radius: 16px;
-      padding: 10px 12px;
-      margin-top: 8px;
-    }
-    .split-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 0;
-      border-bottom: 1px solid #F0E6EE;
-      gap: 8px;
-    }
-    .split-item:last-child { border-bottom: none; }
-
-    .expense-item {
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #FFFCFE;
-    }
-    .expense-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .expense-title { font-weight: 600; font-size: 0.95rem; }
-    .expense-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
-    .expense-amount { font-weight: 700; color: #C04D6B; font-size: 1rem; white-space: nowrap; }
-    .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; cursor: pointer; }
-
-    .debt-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #F2FDF8;
-      border: 1px solid var(--green);
-      border-radius: 14px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      font-size: 0.88rem;
-      gap: 8px;
-    }
-    .debt-item.paid { background: #F5F2F5; border-color: #E0D8DF; opacity: 0.7; }
-
-    .modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-      z-index: 999; align-items: center; justify-content: center; padding: 20px;
-    }
-    .modal.active { display: flex; }
-    .modal img { max-width: 100%; max-height: 85vh; border-radius: 16px; background: #fff; }
   </style>
 </head>
-<body>
-  <div class="container">
-    <div class="header">
-      <div>
-        <h1>🐾 หารทริป (TripSplit)</h1>
-        <p>แชร์ลิงก์ให้เพื่อน ซิงก์ยอดสดๆ ข้ามเครื่อง</p>
+<body class="min-h-screen flex flex-col pb-24 md:pb-12">
+
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="bg-white/85 backdrop-blur-md border-b border-porchid-100 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-ppink-400 to-porchid-400 text-ink-900 flex items-center justify-center shadow-sm text-lg">
+          <i class="fa-solid fa-paw"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-ink-900 leading-tight">หารทริป <span class="text-porchid-600 text-sm font-semibold">TripSplit</span></h1>
+          <p class="text-[11px] text-ink-400 flex items-center gap-1.5">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+            <span id="sync-text">กำลังเชื่อมต่อ Firebase...</span>
+          </p>
+        </div>
       </div>
-      <div class="sync-badge"><span class="dot" id="syncDot"></span><span id="syncText">กำลังเชื่อมต่อ...</span></div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openExpenseModal()" class="hidden sm:inline-flex items-center gap-2 bg-ppink-400 hover:bg-ppink-500 text-ink-900 text-sm font-semibold px-4 py-2 rounded-2xl shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-plus text-xs"></i>
+          <span>เพิ่มรายจ่าย</span>
+        </button>
+        <button onclick="openSettingsModal()" title="จัดการข้อมูล / รีเซ็ต" class="p-2.5 text-ink-400 hover:text-ink-900 hover:bg-porchid-50 rounded-2xl transition">
+          <i class="fa-solid fa-gear text-base"></i>
+        </button>
+      </div>
     </div>
 
-    <!-- ห้องทริปสำหรับแชร์ให้เพื่อน -->
-    <div class="room-bar">
-      <span style="font-size:0.82rem;font-weight:600;">🏷️ รหัสทริป:</span>
-      <input type="text" id="roomInput" value="trip-default" placeholder="เช่น bangkok-2026" />
-      <button class="btn btn-yellow btn-sm" onclick="switchRoom()">เปลี่ยนห้อง</button>
-      <button class="btn btn-green btn-sm" onclick="copyShareLink()">คัดลอกลิงก์แชร์</button>
-    </div>
-
-    <!-- 1. สมาชิกในทริป -->
-    <div class="card">
-      <h2>👥 สมาชิกในทริป</h2>
-      <div class="chips" id="memberList"></div>
-      <div class="row" style="margin-bottom:0;">
-        <input type="text" id="newMember" placeholder="ชื่อเพื่อน เช่น นนท์, มายด์, เต้" onkeypress="if(event.key==='Enter') addMember()" />
-        <button class="btn btn-pink" onclick="addMember()" style="white-space:nowrap;">+ เพิ่ม</button>
+    <!-- Desktop Navigation Tabs -->
+    <nav class="hidden md:block max-w-5xl mx-auto px-5 border-t border-[#F4F0F6]">
+      <div class="flex gap-7">
+        <button onclick="switchTab('overview')" data-tab="overview" class="nav-tab py-3.5 text-sm text-ink-500 hover:text-porchid-600 transition flex items-center gap-2 tab-active">
+          <i class="fa-solid fa-chart-pie"></i> ภาพรวม & สรุปยอด
+        </button>
+        <button onclick="switchTab('expenses')" data-tab="expenses" class="nav-tab py-3.5 text-sm text-ink-500 hover:text-porchid-600 transition flex items-center gap-2">
+          <i class="fa-solid fa-receipt"></i> รายการจ่าย
+          <span id="badge-expenses-count" class="bg-porchid-50 text-porchid-700 text-xs px-2 py-0.5 rounded-full font-medium">0</span>
+        </button>
+        <button onclick="switchTab('settle')" data-tab="settle" class="nav-tab py-3.5 text-sm text-ink-500 hover:text-porchid-600 transition flex items-center gap-2">
+          <i class="fa-solid fa-money-bill-transfer"></i> โอนคืน & สลิป
+          <span id="badge-settle-count" class="bg-pyellow-400 text-ink-900 text-xs px-2 py-0.5 rounded-full font-semibold hidden">0</span>
+        </button>
+        <button onclick="switchTab('members')" data-tab="members" class="nav-tab py-3.5 text-sm text-ink-500 hover:text-porchid-600 transition flex items-center gap-2">
+          <i class="fa-solid fa-users"></i> จัดการสมาชิก
+          <span id="badge-members-count" class="bg-porchid-50 text-porchid-700 text-xs px-2 py-0.5 rounded-full font-medium">0</span>
+        </button>
       </div>
-    </div>
+    </nav>
+  </header>
 
-    <!-- 2. เพิ่มรายการจ่าย -->
-    <div class="card">
-      <h2>🧾 เพิ่มรายการจ่าย</h2>
-      <div class="row">
-        <div style="flex:1.6;">
-          <label>รายการ</label>
-          <input type="text" id="expTitle" placeholder="เช่น ค่าชาบู, ค่าที่พัก" />
-        </div>
-        <div style="flex:1;">
-          <label>จำนวนเงิน (บาท)</label>
-          <input type="number" id="expAmount" placeholder="0" min="0" step="0.01" oninput="updateSplitPreview()" />
-        </div>
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-5 py-6 space-y-6">
+
+    <!-- Room Sync Bar -->
+    <div class="soft-card rounded-2xl px-4 py-3 flex flex-wrap items-center gap-2.5 text-xs">
+      <div class="flex items-center gap-1.5 font-semibold text-ink-700 shrink-0">
+        <i class="fa-solid fa-link text-porchid-600"></i> รหัสทริป:
       </div>
-
-      <div class="row">
-        <div style="flex:1;">
-          <label>ใครเป็นคนจ่ายก่อน?</label>
-          <select id="expPayer"></select>
-        </div>
-        <div style="flex:1;">
-          <label>วิธีหาร</label>
-          <select id="expSplitType" onchange="renderSplitControls()">
-            <option value="equal">หารเท่ากันทุกคน</option>
-            <option value="custom">กำหนดยอดเอง (ไม่เท่ากัน)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="split-box" id="splitBox"></div>
-
-      <div style="margin-top:10px;">
-        <label>แนบรูปบิล/ใบเสร็จ (ย่อขนาดอัตโนมัติเพื่อซิงก์ไว)</label>
-        <input type="file" id="expReceipt" accept="image/*" style="font-size:0.82rem;" />
-      </div>
-
-      <button class="btn btn-purple" style="width:100%; margin-top:12px; padding:12px;" onclick="addExpense()">
-        💾 บันทึกรายการ & ซิงก์ให้เพื่อน
+      <input type="text" id="room-input" value="trip-default" placeholder="เช่น bangkok-2026" class="flex-1 min-w-[120px] px-3 py-1.5 rounded-xl border border-porchid-200 bg-white text-sm font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-porchid-400" />
+      <button onclick="switchRoom()" class="bg-pyellow-400 hover:bg-pyellow-500 text-ink-900 font-semibold px-3 py-1.5 rounded-xl transition">เปลี่ยนห้อง</button>
+      <button onclick="copyShareLink()" class="bg-pmint-400 hover:bg-pmint-500 text-ink-900 font-semibold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+        <i class="fa-regular fa-copy"></i> คัดลอกลิงก์แชร์
       </button>
     </div>
 
-    <!-- 3. สรุปยอดที่ต้องโอน -->
-    <div class="card">
-      <h2>💸 สรุปยอดที่ต้องโอนคืน</h2>
-      <div id="debtList"><p style="font-size:0.85rem;color:var(--muted);margin:0;">ยังไม่มีรายการค้างชำระ</p></div>
-    </div>
+    <!-- ==================== TAB 1: OVERVIEW & SUMMARY ==================== -->
+    <section id="tab-overview" class="tab-content fade-in space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-gradient-to-br from-ppink-400 to-porchid-400 rounded-3xl p-6 text-ink-900 shadow-sm relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/30"></div>
+          <p class="text-ink-900/80 text-xs font-semibold mb-1 relative z-10">ยอดใช้จ่ายรวมทั้งหมด</p>
+          <div class="text-3xl font-bold tracking-tight relative z-10" id="total-trip-expense">฿0.00</div>
+          <div class="mt-3 flex items-center gap-2 text-xs text-ink-900/80 font-medium relative z-10">
+            <span id="overview-expense-count">0 รายการ</span><span>•</span><span id="overview-member-count">0 สมาชิก</span>
+          </div>
+        </div>
 
-    <!-- 4. ประวัติรายการจ่าย -->
-    <div class="card">
-      <h2>
-        <span>📋 รายการจ่ายทั้งหมด</span>
-        <span id="totalSpent" style="font-size:0.9rem;color:#C04D6B;">รวม 0 ฿</span>
-      </h2>
-      <div id="expenseList"></div>
+        <div class="bg-pyellow-50 border border-pyellow-400/70 rounded-3xl p-6 flex flex-col justify-between shadow-sm">
+          <div>
+            <p class="text-ink-500 text-xs font-medium mb-1">เฉลี่ยต่อคน (โดยประมาณ)</p>
+            <div class="text-2xl font-bold text-ink-900" id="avg-per-person">฿0.00</div>
+          </div>
+          <p class="text-xs text-ink-400 mt-2">คำนวณจากยอดรวมหารจำนวนสมาชิก</p>
+        </div>
+
+        <div class="soft-card rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <p class="text-ink-500 text-xs font-medium mb-1">สถานะการเคลียร์เงิน</p>
+            <div class="text-2xl font-bold text-ink-900" id="settlement-status-text">เคลียร์ครบแล้ว</div>
+          </div>
+          <div class="mt-2">
+            <button onclick="switchTab('settle')" class="text-xs font-semibold text-porchid-600 hover:text-porchid-700 inline-flex items-center gap-1">
+              ดูรายละเอียดการโอนคืน <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Summary -->
+      <div class="soft-card rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+          <h2 class="text-base font-bold text-ink-900 flex items-center gap-2">
+            <i class="fa-solid fa-calendar-days text-porchid-600"></i> สรุปยอดค่าใช้จ่ายรายเดือน
+          </h2>
+          <span class="text-xs text-ink-400">คลิกเดือนเพื่อกรองรายการจ่าย</span>
+        </div>
+        <div id="monthly-summary-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Category Breakdown -->
+      <div class="soft-card rounded-3xl p-6">
+        <h2 class="text-base font-bold text-ink-900 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-tags text-ppink-600"></i> สรุปแยกตามหมวดหมู่
+        </h2>
+        <div id="category-summary-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- Individual Summary Table -->
+      <div class="soft-card rounded-3xl overflow-hidden">
+        <div class="p-6 border-b border-[#F4F0F6]">
+          <h2 class="text-base font-bold text-ink-900 flex items-center gap-2">
+            <i class="fa-solid fa-user-check text-porchid-600"></i> สรุปยอดใช้จ่ายรายบุคคล
+          </h2>
+          <p class="text-xs text-ink-400 mt-0.5">ยอดสุทธิ (+) คือได้รับเงินคืน • ยอดสุทธิ (-) คือต้องโอนคืนคนอื่น</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-cream text-ink-500 text-xs border-b border-[#F0EBF2]">
+              <tr>
+                <th class="px-6 py-3.5 font-semibold">สมาชิก</th>
+                <th class="px-4 py-3.5 font-semibold text-right">จ่ายไปจริง</th>
+                <th class="px-4 py-3.5 font-semibold text-right">ส่วนที่ต้องรับผิดชอบ</th>
+                <th class="px-6 py-3.5 font-semibold text-right">ยอดสุทธิ</th>
+              </tr>
+            </thead>
+            <tbody id="individual-summary-tbody" class="divide-y divide-[#F4F0F6]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Quick Settle Preview -->
+      <div class="soft-card rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-bold text-ink-900 flex items-center gap-2">
+            <i class="fa-solid fa-handshake text-pmint-600"></i> แนะนำการโอนเงินคืนกัน
+          </h2>
+          <button onclick="switchTab('settle')" class="text-xs font-semibold text-porchid-600 hover:underline">จัดการ & แนบสลิป</button>
+        </div>
+        <div id="overview-settle-preview" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EXPENSES ==================== -->
+    <section id="tab-expenses" class="tab-content hidden fade-in space-y-5">
+      <div class="soft-card rounded-3xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-ink-400 text-sm"></i>
+          <input type="text" id="expense-search" oninput="renderExpenses()" placeholder="ค้นหารายการ หรือชื่อผู้จ่าย..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-porchid-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-porchid-400 transition" />
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <select id="expense-filter-month" onchange="renderExpenses()" class="text-sm bg-white border border-porchid-200/80 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-porchid-400 text-ink-700">
+            <option value="all">ทุกเดือน</option>
+          </select>
+          <select id="expense-filter-category" onchange="renderExpenses()" class="text-sm bg-white border border-porchid-200/80 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-porchid-400 text-ink-700">
+            <option value="all">ทุกหมวดหมู่</option>
+            <option value="food">🍜 ค่าอาหาร</option>
+            <option value="transport">🚗 ค่าเดินทาง</option>
+            <option value="hotel">🏨 ค่าที่พัก</option>
+            <option value="other">📦 อื่นๆ</option>
+          </select>
+          <select id="expense-filter-payer" onchange="renderExpenses()" class="text-sm bg-white border border-porchid-200/80 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-porchid-400 text-ink-700">
+            <option value="all">ผู้จ่ายทุกคน</option>
+          </select>
+        </div>
+      </div>
+      <div id="expenses-list-container" class="space-y-3.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: SETTLEMENTS & SLIPS ==================== -->
+    <section id="tab-settle" class="tab-content hidden fade-in space-y-6">
+      <div class="soft-card rounded-3xl p-6">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-ink-900 flex items-center gap-2">
+            <i class="fa-solid fa-money-bill-transfer text-ppink-600"></i> รายการที่ต้องโอนเงินคืนกัน
+          </h2>
+          <p class="text-xs text-ink-400 mt-0.5">ระบบคำนวณวิธีโอนที่เหลือน้อยครั้งที่สุดเพื่อให้ทุกคนเคลียร์ยอดกันครบ</p>
+        </div>
+        <div id="pending-settlements-list" class="space-y-3"></div>
+      </div>
+
+      <div class="soft-card rounded-3xl p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-ink-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-invoice-dollar text-pmint-600"></i> ประวัติและหลักฐานการโอนคืน (สลิป)
+            </h2>
+            <p class="text-xs text-ink-400 mt-0.5">ตรวจสอบรายการที่โอนแล้วและเปิดดูรูปสลิปย้อนหลังได้ที่นี่</p>
+          </div>
+          <span id="slip-history-count" class="text-xs font-semibold bg-pmint-100 text-pmint-700 px-3 py-1 rounded-full">0 รายการ</span>
+        </div>
+        <div id="settlement-history-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MEMBERS ==================== -->
+    <section id="tab-members" class="tab-content hidden fade-in space-y-6">
+      <div class="soft-card rounded-3xl p-6">
+        <h2 class="text-base font-bold text-ink-900 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-user-plus text-ppink-600"></i> เพิ่มสมาชิกใหม่
+        </h2>
+        <form onsubmit="addMember(event)" class="flex gap-2.5">
+          <input type="text" id="new-member-name" placeholder="กรอกชื่อสมาชิก เช่น บอส, แนน, โอม..." required maxlength="30" class="flex-1 px-4 py-2.5 text-sm bg-white border border-ppink-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-ppink-400 transition" />
+          <button type="submit" class="bg-ppink-400 hover:bg-ppink-500 text-ink-900 text-sm font-semibold px-5 py-2.5 rounded-2xl shadow-sm transition active:scale-95 shrink-0">
+            <i class="fa-solid fa-plus mr-1"></i> เพิ่ม
+          </button>
+        </form>
+      </div>
+
+      <div class="soft-card rounded-3xl p-6">
+        <h2 class="text-base font-bold text-ink-900 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-users text-porchid-600"></i> รายชื่อสมาชิกในกลุ่ม (<span id="members-page-count">0</span>)
+        </h2>
+        <div id="members-list-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile FAB & Nav -->
+  <button onclick="openExpenseModal()" class="md:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-full bg-ppink-400 hover:bg-ppink-500 text-ink-900 shadow-lg flex items-center justify-center text-xl active:scale-90 transition">
+    <i class="fa-solid fa-plus"></i>
+  </button>
+
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#F0EBF2] z-30">
+    <div class="grid grid-cols-4">
+      <button onclick="switchTab('overview')" data-tab="overview" class="mobile-nav-tab py-2.5 flex flex-col items-center gap-1 text-porchid-600 font-semibold">
+        <i class="fa-solid fa-chart-pie text-lg"></i><span class="text-[11px]">ภาพรวม</span>
+      </button>
+      <button onclick="switchTab('expenses')" data-tab="expenses" class="mobile-nav-tab py-2.5 flex flex-col items-center gap-1 text-ink-400">
+        <i class="fa-solid fa-receipt text-lg"></i><span class="text-[11px]">รายการ</span>
+      </button>
+      <button onclick="switchTab('settle')" data-tab="settle" class="mobile-nav-tab py-2.5 flex flex-col items-center gap-1 text-ink-400 relative">
+        <i class="fa-solid fa-money-bill-transfer text-lg"></i><span class="text-[11px]">โอนคืน</span>
+        <span id="mobile-badge-settle" class="absolute top-2 right-5 w-2.5 h-2.5 rounded-full bg-pyellow-400 ring-2 ring-white hidden"></span>
+      </button>
+      <button onclick="switchTab('members')" data-tab="members" class="mobile-nav-tab py-2.5 flex flex-col items-center gap-1 text-ink-400">
+        <i class="fa-solid fa-users text-lg"></i><span class="text-[11px]">สมาชิก</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: EXPENSE ==================== -->
+  <div id="expense-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl border border-[#F0EBF2] fade-in">
+      <div class="sticky top-0 bg-white/95 backdrop-blur-sm px-6 py-4 border-b border-[#F4F0F6] flex items-center justify-between z-10">
+        <h3 id="expense-modal-title" class="text-lg font-bold text-ink-900">เพิ่มรายจ่ายใหม่</h3>
+        <button onclick="closeExpenseModal()" class="w-8 h-8 rounded-full hover:bg-canvas text-ink-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="expense-form" onsubmit="saveExpense(event)" class="p-6 space-y-4">
+        <input type="hidden" id="exp-id" />
+        <div>
+          <label class="block text-xs font-semibold text-ink-700 mb-1.5">ชื่อรายการ <span class="text-ppink-600">*</span></label>
+          <input type="text" id="exp-title" required placeholder="เช่น ค่าชาบู, ค่าน้ำมัน, ค่าโรงแรมคืนแรก" class="w-full px-4 py-2.5 text-sm bg-white border border-porchid-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-ppink-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink-700 mb-1.5">จำนวนเงินรวม (บาท) <span class="text-ppink-600">*</span></label>
+            <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="0.00" oninput="onAmountInputChange()" class="w-full px-4 py-2.5 text-sm bg-white border border-porchid-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-ppink-400 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink-700 mb-1.5">วันที่ <span class="text-ppink-600">*</span></label>
+            <input type="date" id="exp-date" required class="w-full px-4 py-2.5 text-sm bg-white border border-porchid-200/80 rounded-2xl focus:outline-none focus:ring-2 focus:ring-ppink-400" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-700 mb-1.5">หมวดหมู่</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label class="cursor-pointer"><input type="radio" name="exp-category" value="food" class="peer sr-only" checked /><div class="text-center py-2.5 px-2 rounded-2xl border border-[#EBE4EF] text-xs font-medium text-ink-500 peer-checked:bg-ppink-100 peer-checked:border-ppink-400 peer-checked:text-ppink-700"><i class="fa-solid fa-utensils block text-base mb-1"></i>ค่าอาหาร</div></label>
+            <label class="cursor-pointer"><input type="radio" name="exp-category" value="transport" class="peer sr-only" /><div class="text-center py-2.5 px-2 rounded-2xl border border-[#EBE4EF] text-xs font-medium text-ink-500 peer-checked:bg-pyellow-200 peer-checked:border-pyellow-500 peer-checked:text-ink-900"><i class="fa-solid fa-car block text-base mb-1"></i>ค่าเดินทาง</div></label>
+            <label class="cursor-pointer"><input type="radio" name="exp-category" value="hotel" class="peer sr-only" /><div class="text-center py-2.5 px-2 rounded-2xl border border-[#EBE4EF] text-xs font-medium text-ink-500 peer-checked:bg-pmint-100 peer-checked:border-pmint-400 peer-checked:text-pmint-700"><i class="fa-solid fa-bed block text-base mb-1"></i>ค่าที่พัก</div></label>
+            <label class="cursor-pointer"><input type="radio" name="exp-category" value="other" class="peer sr-only" /><div class="text-center py-2.5 px-2 rounded-2xl border border-[#EBE4EF] text-xs font-medium text-ink-500 peer-checked:bg-porchid-100 peer-checked:border-porchid-400 peer-checked:text-porchid-700"><i class="fa-solid fa-box block text-base mb-1"></i>อื่นๆ</div></label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-700 mb-1.5">ใครจ่ายเงิน? <span class="text-ppink-600">*</span></label>
+          <select id="exp-payer" required class="w-full px-4 py-2.5 text-sm border border-porchid-200/80 rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-ppink-400"></select>
+        </div>
+        <div class="space-y-3 pt-1">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label class="text-xs font-semibold text-ink-700">รูปแบบการหาร</label>
+            <div class="inline-flex bg-[#F3EEF5] p-1 rounded-2xl">
+              <button type="button" id="btn-split-equal" onclick="setSplitMode('equal')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pmint-400 text-ink-900 shadow-sm">หารเท่ากัน</button>
+              <button type="button" id="btn-split-custom" onclick="setSplitMode('custom')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-ink-500">ระบุยอดเอง</button>
+            </div>
+          </div>
+          <div id="split-equal-section">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] text-ink-400">เลือกสมาชิกที่ร่วมหาร</span>
+              <button type="button" onclick="toggleSelectAllParticipants()" class="text-xs text-porchid-600 hover:underline font-semibold">เลือกทั้งหมด / ยกเลิก</button>
+            </div>
+            <div id="exp-participants-container" class="flex flex-wrap gap-2 p-3.5 bg-pmint-50/60 rounded-2xl border border-pmint-200"></div>
+            <p id="split-preview-text" class="text-xs text-pmint-700 mt-1.5 font-semibold"></p>
+          </div>
+          <div id="split-custom-section" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] text-ink-400">ระบุยอดของแต่ละคน</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="distributeRemaining()" class="text-[11px] font-semibold bg-pyellow-200 px-2.5 py-1 rounded-xl">เกลี่ยส่วนต่าง</button>
+                <button type="button" onclick="clearCustomSplits()" class="text-[11px] font-medium bg-[#F0EBF2] px-2.5 py-1 rounded-xl">ล้างยอด</button>
+              </div>
+            </div>
+            <div id="custom-splits-container" class="space-y-2 p-3.5 bg-pyellow-50/70 rounded-2xl border border-pyellow-200 max-h-52 overflow-y-auto"></div>
+            <div id="custom-split-status-bar" class="px-3.5 py-2.5 rounded-2xl border text-xs flex items-center justify-between">
+              <div>กรอกแล้ว <span id="custom-sum-display" class="font-bold">฿0.00</span> / <span id="custom-total-display" class="font-bold">฿0.00</span></div>
+              <div id="custom-diff-display" class="font-semibold"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-700 mb-1.5">แนบรูปประกอบ (ย่อขนาดอัตโนมัติสำหรับซิงก์)</label>
+          <div class="flex items-center gap-3">
+            <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-porchid-50 hover:bg-porchid-100 text-porchid-700 rounded-2xl text-xs font-semibold">
+              <i class="fa-solid fa-camera"></i> อัปโหลดรูปภาพ
+              <input type="file" id="exp-image-input" accept="image/*" onchange="handleImageUpload(event, 'exp')" class="hidden" />
+            </label>
+          </div>
+          <div id="exp-image-preview-wrap" class="mt-2.5 hidden relative inline-block">
+            <img id="exp-image-preview" src="" alt="Preview" class="h-24 w-24 object-cover rounded-2xl border" />
+            <button type="button" onclick="clearUploadedImage('exp')" class="absolute -top-2 -right-2 w-6 h-6 bg-ppink-400 text-ink-900 rounded-full text-xs flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeExpenseModal()" class="flex-1 py-2.5 text-sm font-medium bg-[#F3EEF5] rounded-2xl">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 text-sm font-semibold bg-pmint-400 hover:bg-pmint-500 rounded-2xl shadow-sm">บันทึก & ซิงก์</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- Modal ดูรูปบิล/สลิป -->
-  <div class="modal" id="imgModal" onclick="this.classList.remove('active')">
-    <img id="modalImg" src="" alt="รูปบิล/สลิป" />
+  <!-- ==================== MODAL: SETTLEMENT ==================== -->
+  <div id="settle-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-xl border border-[#F0EBF2] fade-in overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#F4F0F6] flex items-center justify-between">
+        <h3 class="text-lg font-bold text-ink-900">บันทึกการโอนเงิน & แนบสลิป</h3>
+        <button onclick="closeSettleModal()" class="w-8 h-8 rounded-full hover:bg-canvas text-ink-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="settle-form" onsubmit="saveSettlement(event)" class="p-6 space-y-4">
+        <input type="hidden" id="settle-from-id" /><input type="hidden" id="settle-to-id" />
+        <div class="bg-ppink-50 border border-ppink-200 rounded-2xl p-4 text-center">
+          <div class="text-xs text-ppink-700 font-medium mb-1">รายการโอนคืน</div>
+          <div class="text-base font-bold text-ink-900 flex items-center justify-center gap-2">
+            <span id="settle-from-name">A</span><i class="fa-solid fa-arrow-right text-ppink-500 text-sm"></i><span id="settle-to-name">B</span>
+          </div>
+          <div class="text-2xl font-bold text-ink-900 mt-1" id="settle-amount-display">฿0.00</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink-700 mb-1.5">จำนวนเงิน (บาท)</label>
+            <input type="number" id="settle-amount" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 text-sm border border-pmint-200 rounded-2xl font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink-700 mb-1.5">วันที่โอน</label>
+            <input type="date" id="settle-date" required class="w-full px-3.5 py-2.5 text-sm border border-pmint-200 rounded-2xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-700 mb-1.5">หมายเหตุ (ไม่บังคับ)</label>
+          <input type="text" id="settle-note" placeholder="เช่น โอนผ่านพร้อมเพย์แล้ว" class="w-full px-3.5 py-2.5 text-sm border border-pmint-200 rounded-2xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-700 mb-1.5">อัปโหลดสลิปการโอนเงิน</label>
+          <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-porchid-50 text-porchid-700 rounded-2xl text-xs font-semibold">
+            <i class="fa-solid fa-cloud-arrow-up"></i> เลือกรูปสลิป
+            <input type="file" id="settle-image-input" accept="image/*" onchange="handleImageUpload(event, 'settle')" class="hidden" />
+          </label>
+          <div id="settle-image-preview-wrap" class="mt-2.5 hidden relative inline-block">
+            <img id="settle-image-preview" src="" alt="Slip" class="h-28 object-cover rounded-2xl border" />
+            <button type="button" onclick="clearUploadedImage('settle')" class="absolute -top-2 -right-2 w-6 h-6 bg-ppink-400 text-ink-900 rounded-full text-xs flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeSettleModal()" class="flex-1 py-2.5 text-sm font-medium bg-[#F3EEF5] rounded-2xl">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 text-sm font-semibold bg-pmint-400 hover:bg-pmint-500 rounded-2xl shadow-sm"><i class="fa-solid fa-check mr-1"></i> ยืนยันโอนแล้ว</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lightbox & Settings -->
+  <div id="lightbox-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 modal-backdrop" onclick="closeLightbox()">
+    <div class="relative max-w-3xl max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
+      <button onclick="closeLightbox()" class="absolute -top-11 right-0 w-9 h-9 rounded-full bg-white/80 text-ink-900 flex items-center justify-center shadow-sm"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <img id="lightbox-img" src="" class="max-w-full max-h-[80vh] rounded-3xl shadow-2xl object-contain bg-white" />
+      <p id="lightbox-caption" class="text-ink-900 text-sm mt-3 font-medium bg-white/90 px-4 py-1.5 rounded-full shadow-sm"></p>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm shadow-xl border border-[#F0EBF2] fade-in overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#F4F0F6] flex items-center justify-between">
+        <h3 class="text-base font-bold text-ink-900">จัดการข้อมูลห้องทริป</h3>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full hover:bg-canvas text-ink-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 space-y-3">
+        <p class="text-xs text-ink-500 leading-relaxed">ข้อมูลห้อง <strong id="settings-room-name"></strong> ถูกซิงก์บน <strong>Firebase Firestore</strong> และแชร์ให้เพื่อนผ่านลิงก์ได้ทันที</p>
+        <button onclick="resetToSampleData()" class="w-full py-2.5 px-4 text-sm font-semibold text-pmint-700 bg-pmint-100 rounded-2xl flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-right"></i> รีเซ็ตเป็นข้อมูลตัวอย่าง</button>
+        <button onclick="clearAllData()" class="w-full py-2.5 px-4 text-sm font-semibold text-ppink-700 bg-ppink-100 rounded-2xl flex items-center justify-center gap-2"><i class="fa-solid fa-trash-can"></i> ล้างข้อมูลห้องนี้ทั้งหมด</button>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -283,313 +485,500 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    const CATEGORIES = {
+      food: { label: 'ค่าอาหาร', icon: 'fa-utensils', color: 'text-ppink-700', bg: 'bg-ppink-50', border: 'border-ppink-400/70', bar: 'bg-ppink-400' },
+      transport: { label: 'ค่าเดินทาง', icon: 'fa-car', color: 'text-ink-900', bg: 'bg-pyellow-100', border: 'border-pyellow-400', bar: 'bg-pyellow-400' },
+      hotel: { label: 'ค่าที่พัก', icon: 'fa-bed', color: 'text-pmint-700', bg: 'bg-pmint-50', border: 'border-pmint-400/80', bar: 'bg-pmint-400' },
+      other: { label: 'อื่นๆ', icon: 'fa-box', color: 'text-porchid-700', bg: 'bg-porchid-50', border: 'border-porchid-400/70', bar: 'bg-porchid-400' }
+    };
+    const AVATAR_COLORS = ['bg-ppink-400', 'bg-porchid-400', 'bg-pmint-400', 'bg-pyellow-400'];
+    const THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+
     const urlParams = new URLSearchParams(window.location.search);
     let currentRoom = (urlParams.get("room") || "trip-default").trim();
-    document.getElementById("roomInput").value = currentRoom;
-
-    let state = {
-      members: ["นนท์", "มายด์", "เต้"],
-      expenses: [],
-      settlements: {}
-    };
+    let state = { members: [], expenses: [], settlements: [] };
     let unsubscribe = null;
+    let tempExpImage = null;
+    let tempSettleImage = null;
+    let currentSplitMode = 'equal';
 
-    function setSyncStatus(status, text) {
-      const dot = document.getElementById("syncDot");
-      const txt = document.getElementById("syncText");
-      dot.className = "dot " + status;
+    function setSyncStatus(ok, text) {
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-text');
+      dot.className = 'w-2 h-2 rounded-full inline-block ' + (ok === true ? 'bg-emerald-500' : ok === 'busy' ? 'bg-amber-400' : 'bg-rose-500');
       txt.textContent = text;
+    }
+
+    function getDefaultSampleData() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        members: [
+          { id: 'm1', name: 'นนท์', color: 'bg-pmint-400' },
+          { id: 'm2', name: 'มายด์', color: 'bg-porchid-400' },
+          { id: 'm3', name: 'เต้', color: 'bg-ppink-400' }
+        ],
+        expenses: [
+          { id: 'e1', title: 'ค่าที่พักพูลวิลล่า (1 คืน)', amount: 3600, date: today, category: 'hotel', payerId: 'm1', splitMode: 'equal', participantIds: ['m1', 'm2', 'm3'], customSplits: null, image: null },
+          { id: 'e2', title: 'ค่าหมูกระทะ & เครื่องดื่ม', amount: 1350, date: today, category: 'food', payerId: 'm2', splitMode: 'custom', participantIds: ['m1', 'm2', 'm3'], customSplits: { m1: 500, m2: 400, m3: 450 }, image: null }
+        ],
+        settlements: []
+      };
     }
 
     function connectRoom(roomId) {
       if (unsubscribe) unsubscribe();
       currentRoom = roomId.replace(/[^a-zA-Z0-9ก-๙_-]/g, "") || "trip-default";
-      document.getElementById("roomInput").value = currentRoom;
-      const newUrl = `${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`;
-      window.history.replaceState({}, "", newUrl);
+      document.getElementById("room-input").value = currentRoom;
+      document.getElementById("settings-room-name").textContent = currentRoom;
+      window.history.replaceState({}, "", `${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`);
 
-      setSyncStatus("syncing", "กำลังโหลด...");
-      const docRef = doc(db, "trips", currentRoom);
+      setSyncStatus('busy', 'กำลังโหลดห้อง...');
+      const docRef = doc(db, "trips_v2", currentRoom);
       unsubscribe = onSnapshot(docRef, (snap) => {
         if (snap.exists()) {
           const data = snap.data();
-          state = {
-            members: data.members || [],
-            expenses: data.expenses || [],
-            settlements: data.settlements || {}
-          };
+          state = { members: data.members || [], expenses: data.expenses || [], settlements: data.settlements || [] };
         } else {
+          state = getDefaultSampleData();
           saveState();
         }
-        setSyncStatus("online", "ซิงก์สดแล้ว");
+        setSyncStatus(true, `ซิงก์สดแล้ว (${currentRoom})`);
         renderAll();
       }, (err) => {
         console.error(err);
-        setSyncStatus("", "เชื่อมต่อไม่สำเร็จ");
+        setSyncStatus(false, 'เชื่อมต่อไม่สำเร็จ');
       });
     }
 
     async function saveState() {
-      setSyncStatus("syncing", "กำลังบันทึก...");
+      setSyncStatus('busy', 'กำลังบันทึก...');
       try {
-        await setDoc(doc(db, "trips", currentRoom), state);
-        setSyncStatus("online", "ซิงก์สดแล้ว");
+        await setDoc(doc(db, "trips_v2", currentRoom), state);
+        setSyncStatus(true, `ซิงก์สดแล้ว (${currentRoom})`);
       } catch (e) {
         console.error(e);
-        alert("บันทึกไม่สำเร็จ: หากแนบรูปใหญ่เกินไปลองใช้รูปที่เล็กลงนะครับ");
-        setSyncStatus("", "บันทึกล้มเหลว");
+        showToast('บันทึกไม่สำเร็จ หากมีรูปใหญ่เกินไปลองลดขนาดรูปครับ', 'error');
+        setSyncStatus(false, 'บันทึกล้มเหลว');
       }
     }
 
-    // ย่อรูปอัตโนมัติก่อนเก็บใน Firestore เพื่อไม่ให้เกินลิมิต 1MB
-    function compressImage(file) {
-      return new Promise((resolve) => {
-        if (!file) return resolve(null);
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            const maxDim = 600;
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-              else { w = Math.round(w * maxDim / h); h = maxDim; }
-            }
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.55));
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
+    // Utilities
+    function formatMoney(num) { return '฿' + (Number(num) || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function formatDateTH(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr + 'T00:00:00');
+      return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+    }
+    function getMonthKey(dateStr) { return dateStr && dateStr.length >= 7 ? dateStr.slice(0, 7) : 'unknown'; }
+    function formatMonthTH(key) {
+      if (key === 'unknown') return 'ไม่ระบุเดือน';
+      const [y, m] = key.split('-');
+      return `${THAI_MONTHS[Number(m) - 1] || m} ${Number(y) + 543}`;
+    }
+    function getMember(id) { return state.members.find(m => m.id === id) || { id, name: 'ไม่ระบุ', color: 'bg-stone-300' }; }
+    function uid(prefix = 'id') { return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7); }
+    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const col = type === 'error' ? 'bg-ppink-400 text-ink-900' : type === 'info' ? 'bg-pyellow-400 text-ink-900' : 'bg-pmint-400 text-ink-900';
+      el.className = `${col} px-4 py-2.5 rounded-2xl shadow-md text-sm font-semibold flex items-center gap-2 pointer-events-auto fade-in`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${msg}</span>`;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2600);
     }
 
-    window.switchRoom = () => {
-      const r = document.getElementById("roomInput").value.trim();
-      if (r) connectRoom(r);
-    };
-
+    // Room actions
+    window.switchRoom = () => { const r = document.getElementById('room-input').value.trim(); if (r) connectRoom(r); };
     window.copyShareLink = () => {
       const link = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`;
-      navigator.clipboard.writeText(link).then(() => {
-        alert("คัดลอกลิงก์ห้องทริปแล้ว!\nส่งให้เพื่อนในกลุ่มเปิดดูข้อมูลเดียวกันได้เลย:\n" + link);
+      navigator.clipboard.writeText(link).then(() => showToast('คัดลอกลิงก์แชร์ทริปแล้ว!')).catch(() => prompt('คัดลอกลิงก์นี้:', link));
+    };
+
+    // Navigation
+    window.switchTab = (tabName) => {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabName)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        b.classList.toggle('tab-active', b.dataset.tab === tabName);
+        b.classList.toggle('text-ink-500', b.dataset.tab !== tabName);
       });
-    };
-
-    window.addMember = () => {
-      const input = document.getElementById("newMember");
-      const name = input.value.trim();
-      if (!name || state.members.includes(name)) return;
-      state.members.push(name);
-      input.value = "";
-      saveState();
-    };
-
-    window.removeMember = (name) => {
-      if (!confirm(`ลบ "${name}" ออกจากทริป?`)) return;
-      state.members = state.members.filter(m => m !== name);
-      saveState();
-    };
-
-    window.renderSplitControls = () => {
-      const type = document.getElementById("expSplitType").value;
-      const box = document.getElementById("splitBox");
-      const amount = parseFloat(document.getElementById("expAmount").value) || 0;
-      if (state.members.length === 0) {
-        box.innerHTML = `<span style="font-size:0.82rem;color:var(--muted);">กรุณาเพิ่มสมาชิกก่อน</span>`;
-        return;
-      }
-      if (type === "equal") {
-        box.innerHTML = state.members.map(m => `
-          <div class="split-item">
-            <label style="margin:0;color:var(--text);display:flex;align-items:center;gap:6px;">
-              <input type="checkbox" class="eq-check" value="${m}" checked onchange="updateSplitPreview()" /> ${m}
-            </label>
-            <span class="eq-preview" data-name="${m}" style="font-size:0.85rem;font-weight:600;">0.00 ฿</span>
-          </div>
-        `).join("");
-        updateSplitPreview();
-      } else {
-        const each = (amount / state.members.length).toFixed(2);
-        box.innerHTML = state.members.map(m => `
-          <div class="split-item">
-            <span style="font-size:0.88rem;">${m}</span>
-            <input type="number" class="custom-share" data-name="${m}" value="${amount ? each : ''}" placeholder="0" step="0.01" style="width:110px;padding:6px 8px;" />
-          </div>
-        `).join("");
-      }
-    };
-
-    window.updateSplitPreview = () => {
-      const type = document.getElementById("expSplitType").value;
-      if (type !== "equal") return;
-      const amount = parseFloat(document.getElementById("expAmount").value) || 0;
-      const checks = [...document.querySelectorAll(".eq-check")];
-      const selected = checks.filter(c => c.checked).map(c => c.value);
-      const each = selected.length ? amount / selected.length : 0;
-      document.querySelectorAll(".eq-preview").forEach(el => {
-        el.textContent = selected.includes(el.dataset.name) ? `${each.toFixed(2)} ฿` : `0.00 ฿`;
+      document.querySelectorAll('.mobile-nav-tab').forEach(b => {
+        b.classList.toggle('text-porchid-600', b.dataset.tab === tabName);
+        b.classList.toggle('font-semibold', b.dataset.tab === tabName);
+        b.classList.toggle('text-ink-400', b.dataset.tab !== tabName);
       });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    window.addExpense = async () => {
-      const title = document.getElementById("expTitle").value.trim();
-      const amount = parseFloat(document.getElementById("expAmount").value);
-      const payer = document.getElementById("expPayer").value;
-      const type = document.getElementById("expSplitType").value;
-      const file = document.getElementById("expReceipt").files[0];
-
-      if (!title || !amount || amount <= 0 || !payer) {
-        alert("กรุณากรอกรายการ จำนวนเงิน และคนจ่ายให้ครบครับ");
-        return;
-      }
-
-      const shares = {};
-      if (type === "equal") {
-        const selected = [...document.querySelectorAll(".eq-check:checked")].map(c => c.value);
-        if (selected.length === 0) return alert("กรุณาเลือกคนหารอย่างน้อย 1 คน");
-        const each = amount / selected.length;
-        selected.forEach(m => shares[m] = each);
-      } else {
-        let sum = 0;
-        document.querySelectorAll(".custom-share").forEach(inp => {
-          const val = parseFloat(inp.value) || 0;
-          if (val > 0) {
-            shares[inp.dataset.name] = val;
-            sum += val;
-          }
-        });
-        if (Math.abs(sum - amount) > 0.1) {
-          return alert(`ยอดรวมที่แบ่ง (${sum.toFixed(2)} ฿) ไม่ตรงกับยอดเต็ม (${amount.toFixed(2)} ฿)`);
+    // Calculations
+    function calculateBalances() {
+      const stats = {};
+      state.members.forEach(m => stats[m.id] = { id: m.id, name: m.name, color: m.color, paid: 0, share: 0, settledOut: 0, settledIn: 0, net: 0 });
+      state.expenses.forEach(exp => {
+        const amt = Number(exp.amount) || 0;
+        if (stats[exp.payerId]) stats[exp.payerId].paid += amt;
+        if (exp.splitMode === 'custom' && exp.customSplits) {
+          Object.entries(exp.customSplits).forEach(([pid, s]) => { if (stats[pid]) stats[pid].share += Number(s) || 0; });
+        } else {
+          const valid = (exp.participantIds || []).filter(pid => stats[pid]);
+          if (valid.length > 0) valid.forEach(pid => stats[pid].share += amt / valid.length);
         }
-      }
-
-      const receiptData = await compressImage(file);
-      state.expenses.unshift({
-        id: Date.now().toString(),
-        title,
-        amount,
-        payer,
-        shares,
-        receipt: receiptData || null,
-        date: new Date().toLocaleDateString("th-TH")
       });
-
-      document.getElementById("expTitle").value = "";
-      document.getElementById("expAmount").value = "";
-      document.getElementById("expReceipt").value = "";
-      saveState();
-    };
-
-    window.deleteExpense = (id) => {
-      if (!confirm("ต้องการลบรายการนี้ใช่ไหม?")) return;
-      state.expenses = state.expenses.filter(e => e.id !== id);
-      saveState();
-    };
-
-    window.togglePaid = (key) => {
-      state.settlements[key] = !state.settlements[key];
-      saveState();
-    };
-
-    window.openImg = (src) => {
-      document.getElementById("modalImg").src = src;
-      document.getElementById("imgModal").classList.add("active");
-    };
-
-    function calculateDebts() {
-      const bal = {};
-      state.members.forEach(m => bal[m] = 0);
-      state.expenses.forEach(e => {
-        bal[e.payer] = (bal[e.payer] || 0) + e.amount;
-        Object.entries(e.shares || {}).forEach(([m, amt]) => {
-          bal[m] = (bal[m] || 0) - amt;
-        });
+      state.settlements.forEach(s => {
+        const amt = Number(s.amount) || 0;
+        if (stats[s.fromId]) stats[s.fromId].settledOut += amt;
+        if (stats[s.toId]) stats[s.toId].settledIn += amt;
       });
+      Object.values(stats).forEach(st => st.net = (st.paid - st.share) + st.settledOut - st.settledIn);
+      return Object.values(stats);
+    }
 
+    function calculateSuggestedSettlements(balances) {
       const debtors = [], creditors = [];
-      Object.entries(bal).forEach(([m, b]) => {
-        if (b < -0.01) debtors.push({ name: m, amt: -b });
-        else if (b > 0.01) creditors.push({ name: m, amt: b });
+      balances.forEach(b => {
+        const net = Math.round(b.net * 100) / 100;
+        if (net < -0.01) debtors.push({ ...b, amount: Math.abs(net) });
+        else if (net > 0.01) creditors.push({ ...b, amount: net });
       });
-
-      const results = [];
-      let i = 0, j = 0;
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+      const tx = []; let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
-        const pay = Math.min(debtors[i].amt, creditors[j].amt);
-        results.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
-        debtors[i].amt -= pay;
-        creditors[j].amt -= pay;
-        if (debtors[i].amt < 0.01) i++;
-        if (creditors[j].amt < 0.01) j++;
+        const d = debtors[i], c = creditors[j], tr = Math.min(d.amount, c.amount);
+        if (tr > 0.01) tx.push({ fromId: d.id, fromName: d.name, fromColor: d.color, toId: c.id, toName: c.name, toColor: c.color, amount: Math.round(tr * 100) / 100 });
+        d.amount -= tr; c.amount -= tr;
+        if (d.amount < 0.01) i++; if (c.amount < 0.01) j++;
       }
-      return results;
+      return tx;
     }
 
     function renderAll() {
-      // สมาชิก
-      document.getElementById("memberList").innerHTML = state.members.map(m => `
-        <span class="chip">${m} <button onclick="removeMember('${m}')">&times;</button></span>
-      `).join("");
-
-      const payerSel = document.getElementById("expPayer");
-      const prev = payerSel.value;
-      payerSel.innerHTML = state.members.map(m => `<option value="${m}">${m}</option>`).join("");
-      if (state.members.includes(prev)) payerSel.value = prev;
-
-      renderSplitControls();
-
-      // สรุปยอดโอน
-      const debts = calculateDebts();
-      const debtEl = document.getElementById("debtList");
-      if (debts.length === 0) {
-        debtEl.innerHTML = `<p style="font-size:0.85rem;color:var(--muted);margin:0;">เคลียร์ยอดครบแล้ว ไม่มีรายการค้างชำระ 🎉</p>`;
-      } else {
-        debtEl.innerHTML = debts.map(d => {
-          const key = `${d.from}->${d.to}`;
-          const isPaid = !!state.settlements[key];
-          return `
-            <div class="debt-item ${isPaid ? 'paid' : ''}">
-              <span><b>${d.from}</b> → โอนให้ <b>${d.to}</b> <strong style="color:#0D6E52;">${d.amount.toFixed(2)} ฿</strong></span>
-              <button class="btn btn-sm ${isPaid ? 'btn-light' : 'btn-green'}" onclick="togglePaid('${key}')">
-                ${isPaid ? 'โอนแล้ว ✓' : 'ทำเครื่องหมายว่าโอนแล้ว'}
-              </button>
-            </div>
-          `;
-        }).join("");
-      }
-
-      // รายการจ่ายทั้งหมด
-      const total = state.expenses.reduce((s, e) => s + e.amount, 0);
-      document.getElementById("totalSpent").textContent = `รวม ${total.toFixed(2)} ฿`;
-      const listEl = document.getElementById("expenseList");
-      if (state.expenses.length === 0) {
-        listEl.innerHTML = `<p style="font-size:0.85rem;color:var(--muted);margin:0;">ยังไม่มีรายการจ่าย เพิ่มรายการแรกด้านบนได้เลย</p>`;
-      } else {
-        listEl.innerHTML = state.expenses.map(e => {
-          const shareText = Object.entries(e.shares || {}).map(([m, a]) => `${m}: ${Number(a).toFixed(0)}฿`).join(", ");
-          return `
-            <div class="expense-item">
-              <div class="expense-top">
-                <div>
-                  <div class="expense-title">${e.title}</div>
-                  <div class="expense-meta">จ่ายโดย <b>${e.payer}</b> • ${e.date}</div>
-                  <div class="expense-meta">หาร: ${shareText}</div>
-                </div>
-                <div style="text-align:right;">
-                  <div class="expense-amount">${e.amount.toFixed(2)} ฿</div>
-                  <button class="btn btn-sm btn-light" style="margin-top:4px;color:#C04D6B;" onclick="deleteExpense('${e.id}')">ลบ</button>
-                </div>
-              </div>
-              ${e.receipt ? `<img src="${e.receipt}" class="thumb" onclick="openImg('${e.receipt}')" title="แตะเพื่อดูรูปใหญ่" />` : ""}
-            </div>
-          `;
-        }).join("");
-      }
+      const balances = calculateBalances();
+      const suggested = calculateSuggestedSettlements(balances);
+      document.getElementById('badge-expenses-count').textContent = state.expenses.length;
+      document.getElementById('badge-members-count').textContent = state.members.length;
+      document.getElementById('members-page-count').textContent = state.members.length;
+      const sb = document.getElementById('badge-settle-count'), msb = document.getElementById('mobile-badge-settle');
+      if (suggested.length > 0) { sb.textContent = suggested.length; sb.classList.remove('hidden'); msb.classList.remove('hidden'); }
+      else { sb.classList.add('hidden'); msb.classList.add('hidden'); }
+      renderOverview(balances, suggested);
+      renderFilterOptions();
+      window.renderExpenses();
+      renderSettlements(suggested);
+      renderMembers();
     }
+
+    function renderOverview(balances, suggested) {
+      const total = state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      document.getElementById('total-trip-expense').textContent = formatMoney(total);
+      document.getElementById('overview-expense-count').textContent = `${state.expenses.length} รายการ`;
+      document.getElementById('overview-member-count').textContent = `${state.members.length} สมาชิก`;
+      document.getElementById('avg-per-person').textContent = formatMoney(state.members.length ? total / state.members.length : 0);
+
+      const stEl = document.getElementById('settlement-status-text');
+      if (suggested.length === 0) { stEl.textContent = 'เคลียร์ครบแล้ว ✓'; stEl.className = 'text-2xl font-bold text-pmint-600'; }
+      else { stEl.textContent = `รอโอน ${suggested.length} รายการ`; stEl.className = 'text-2xl font-bold text-ppink-600'; }
+
+      // Monthly Summary
+      const byMonth = {};
+      state.expenses.forEach(e => {
+        const k = getMonthKey(e.date);
+        if (!byMonth[k]) byMonth[k] = { total: 0, count: 0 };
+        byMonth[k].total += Number(e.amount) || 0;
+        byMonth[k].count += 1;
+      });
+      const mKeys = Object.keys(byMonth).sort().reverse();
+      const mMax = Math.max(...mKeys.map(k => byMonth[k].total), 1);
+      const mEl = document.getElementById('monthly-summary-list');
+      if (mKeys.length === 0) {
+        mEl.innerHTML = `<p class="text-xs text-ink-400">ยังไม่มีรายการค่าใช้จ่าย</p>`;
+      } else {
+        mEl.innerHTML = mKeys.map(k => {
+          const info = byMonth[k], pct = Math.max(6, Math.round((info.total / mMax) * 100));
+          return `
+            <div onclick="jumpToMonth('${k}')" class="cursor-pointer p-3.5 rounded-2xl border border-[#F0EBF2] hover:border-porchid-400 bg-cream transition">
+              <div class="flex justify-between text-sm mb-1.5">
+                <span class="font-semibold text-ink-900">${formatMonthTH(k)} <span class="text-xs font-normal text-ink-400">(${info.count} รายการ)</span></span>
+                <span class="font-bold text-ppink-600">${formatMoney(info.total)}</span>
+              </div>
+              <div class="w-full h-2 bg-porchid-50 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-ppink-400 to-porchid-400 rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Categories
+      const catTotals = { food: 0, transport: 0, hotel: 0, other: 0 };
+      state.expenses.forEach(e => { catTotals[CATEGORIES[e.category] ? e.category : 'other'] += Number(e.amount) || 0; });
+      document.getElementById('category-summary-grid').innerHTML = Object.entries(CATEGORIES).map(([k, info]) => {
+        const amt = catTotals[k], pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+        return `
+          <div class="p-4 rounded-2xl border ${info.border} ${info.bg} flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold ${info.color} flex items-center gap-1.5"><i class="fa-solid ${info.icon}"></i>${info.label}</span>
+              <span class="text-xs font-medium text-ink-500">${pct}%</span>
+            </div>
+            <div class="text-base font-bold text-ink-900">${formatMoney(amt)}</div>
+            <div class="w-full h-2 bg-white/90 rounded-full mt-2.5 overflow-hidden"><div class="${info.bar} h-full rounded-full" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('');
+
+      // Individual table
+      document.getElementById('individual-summary-tbody').innerHTML = balances.length === 0
+        ? `<tr><td colspan="4" class="px-6 py-8 text-center text-ink-400">ยังไม่มีสมาชิก</td></tr>`
+        : balances.map(b => {
+            const n = Math.round(b.net * 100) / 100;
+            const badge = n > 0.01
+              ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-pmint-400/60 text-ink-900 border border-pmint-400">+${formatMoney(n)} ได้รับคืน</span>`
+              : n < -0.01
+                ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-ppink-400/50 text-ink-900 border border-ppink-400">-${formatMoney(Math.abs(n))} ต้องจ่าย</span>`
+                : `<span class="text-ink-400 font-semibold">${formatMoney(0)}</span>`;
+            return `<tr class="hover:bg-porchid-50/40"><td class="px-6 py-3.5"><div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-full ${b.color} text-ink-900 text-xs font-bold flex items-center justify-center">${b.name.charAt(0)}</div><span class="font-semibold">${escapeHtml(b.name)}</span></div></td><td class="px-4 py-3.5 text-right">${formatMoney(b.paid)}</td><td class="px-4 py-3.5 text-right text-ink-500">${formatMoney(b.share)}</td><td class="px-6 py-3.5 text-right">${badge}</td></tr>`;
+          }).join('');
+
+      // Settle preview
+      document.getElementById('overview-settle-preview').innerHTML = suggested.length === 0
+        ? `<div class="text-center py-6 bg-pmint-50 rounded-2xl border border-pmint-400/60 text-sm font-semibold text-pmint-700">ยอดเงินเคลียร์กันลงตัวแล้ว 🎉</div>`
+        : suggested.map(t => `<div class="flex items-center justify-between p-4 bg-cream rounded-2xl border border-[#F0EBF2] gap-2"><div class="text-sm"><span class="font-bold">${escapeHtml(t.fromName)}</span> <span class="text-xs text-ink-400">ต้องโอนให้</span> <span class="font-bold">${escapeHtml(t.toName)}</span></div><div class="flex items-center gap-3"><span class="font-bold text-ppink-600">${formatMoney(t.amount)}</span><button onclick="openSettleModal('${t.fromId}','${t.toId}',${t.amount})" class="text-xs bg-pmint-400 px-3.5 py-1.5 rounded-xl font-semibold">แนบสลิป</button></div></div>`).join('');
+    }
+
+    window.jumpToMonth = (key) => {
+      document.getElementById('expense-filter-month').value = key;
+      window.switchTab('expenses');
+      window.renderExpenses();
+    };
+
+    function renderFilterOptions() {
+      const pSel = document.getElementById('expense-filter-payer'), pCur = pSel.value;
+      pSel.innerHTML = `<option value="all">ผู้จ่ายทุกคน</option>` + state.members.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+      if (state.members.some(m => m.id === pCur) || pCur === 'all') pSel.value = pCur;
+
+      const mSel = document.getElementById('expense-filter-month'), mCur = mSel.value;
+      const keys = [...new Set(state.expenses.map(e => getMonthKey(e.date)))].sort().reverse();
+      mSel.innerHTML = `<option value="all">ทุกเดือน</option>` + keys.map(k => `<option value="${k}">${formatMonthTH(k)}</option>`).join('');
+      if (keys.includes(mCur) || mCur === 'all') mSel.value = mCur;
+    }
+
+    window.renderExpenses = () => {
+      const q = (document.getElementById('expense-search').value || '').trim().toLowerCase();
+      const cat = document.getElementById('expense-filter-category').value;
+      const payer = document.getElementById('expense-filter-payer').value;
+      const mon = document.getElementById('expense-filter-month').value;
+
+      const filtered = state.expenses.filter(e => {
+        if (cat !== 'all' && e.category !== cat) return false;
+        if (payer !== 'all' && e.payerId !== payer) return false;
+        if (mon !== 'all' && getMonthKey(e.date) !== mon) return false;
+        if (q) return e.title.toLowerCase().includes(q) || getMember(e.payerId).name.toLowerCase().includes(q);
+        return true;
+      }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const c = document.getElementById('expenses-list-container');
+      if (filtered.length === 0) {
+        c.innerHTML = `<div class="soft-card rounded-3xl p-10 text-center text-ink-400">ยังไม่มีรายการรายจ่ายที่ตรงเงื่อนไข</div>`;
+        return;
+      }
+      c.innerHTML = filtered.map(e => {
+        const info = CATEGORIES[e.category] || CATEGORIES.other, p = getMember(e.payerId);
+        let splitHtml = '';
+        if (e.splitMode === 'custom' && e.customSplits) {
+          const b = Object.entries(e.customSplits).filter(([_, v]) => Number(v) > 0).map(([pid, v]) => `<span class="bg-canvas border border-[#EBE4EF] px-2 py-0.5 rounded-lg text-[11px]">${escapeHtml(getMember(pid).name)}: <strong>${formatMoney(v)}</strong></span>`).join('');
+          splitHtml = `<div class="mt-1.5 flex items-center gap-1.5 flex-wrap"><span class="text-[11px] font-semibold bg-pyellow-400/80 px-2 py-0.5 rounded-full">ระบุยอดเอง</span>${b}</div>`;
+        } else {
+          const names = (e.participantIds || []).map(pid => getMember(pid).name);
+          splitHtml = `<div class="text-xs text-ink-400 mt-1"><i class="fa-solid fa-users text-porchid-400 mr-1"></i>หารเท่ากัน ${names.length} คน: ${escapeHtml(names.join(', '))}</div>`;
+        }
+        return `
+          <div class="soft-card rounded-3xl p-5 flex flex-col sm:flex-row gap-4 justify-between">
+            <div class="flex gap-4 items-start">
+              <div class="w-12 h-12 rounded-2xl ${info.bg} ${info.color} border ${info.border} flex items-center justify-center text-lg shrink-0"><i class="fa-solid ${info.icon}"></i></div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-ink-900">${escapeHtml(e.title)}</h3><span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${info.bg} ${info.color} border ${info.border}">${info.label}</span></div>
+                <div class="text-xs text-ink-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i>${formatDateTH(e.date)} • จ่ายโดย <strong class="text-ink-700">${escapeHtml(p.name)}</strong></div>
+                ${splitHtml}
+                ${e.image ? `<button onclick="openLightbox('${e.image}','${escapeHtml(e.title)}')" class="mt-2.5 inline-flex items-center gap-2 bg-porchid-50 border border-porchid-200 rounded-2xl p-1 pr-3"><img src="${e.image}" class="w-8 h-8 object-cover rounded-xl"/><span class="text-xs font-semibold text-porchid-700">ดูรูปบิล</span></button>` : ''}
+              </div>
+            </div>
+            <div class="flex sm:flex-col items-center sm:items-end justify-between border-t sm:border-t-0 pt-3 sm:pt-0 gap-2 shrink-0">
+              <div class="text-lg font-bold">${formatMoney(e.amount)}</div>
+              <div class="flex gap-1"><button onclick="editExpense('${e.id}')" class="p-2 text-ink-400 hover:text-porchid-600 rounded-xl"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="deleteExpense('${e.id}')" class="p-2 text-ink-400 hover:text-ppink-600 rounded-xl"><i class="fa-solid fa-trash-can"></i></button></div>
+            </div>
+          </div>`;
+      }).join('');
+    };
+
+    function renderSettlements(suggested) {
+      document.getElementById('pending-settlements-list').innerHTML = suggested.length === 0
+        ? `<div class="text-center py-8 bg-pmint-50 rounded-2xl border border-pmint-400/60 text-pmint-700 font-semibold">ไม่มีรายการค้างโอน! เคลียร์ครบแล้ว 🎉</div>`
+        : suggested.map(t => `<div class="p-4 rounded-2xl border border-pyellow-400 bg-pyellow-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="text-sm font-bold">${escapeHtml(t.fromName)} <i class="fa-solid fa-arrow-right text-ppink-500 mx-1 text-xs"></i> ${escapeHtml(t.toName)}</div><div class="flex items-center gap-3"><span class="text-lg font-bold">${formatMoney(t.amount)}</span><button onclick="openSettleModal('${t.fromId}','${t.toId}',${t.amount})" class="bg-pmint-400 text-ink-900 text-xs font-semibold px-4 py-2 rounded-2xl">แนบสลิป / บันทึกโอน</button></div></div>`).join('');
+
+      document.getElementById('slip-history-count').textContent = `${state.settlements.length} รายการ`;
+      document.getElementById('settlement-history-list').innerHTML = state.settlements.length === 0
+        ? `<div class="text-center py-6 text-ink-400 text-sm">ยังไม่มีประวัติการโอนเงินคืน</div>`
+        : [...state.settlements].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(s => {
+            const f = getMember(s.fromId), t = getMember(s.toId);
+            return `<div class="p-4 rounded-2xl border border-[#F0EBF2] bg-white flex flex-col sm:flex-row justify-between gap-3"><div><div class="text-sm font-bold">${escapeHtml(f.name)} โอนให้ ${escapeHtml(t.name)} <span class="text-[11px] bg-pmint-400/70 px-2 py-0.5 rounded-full ml-1">โอนแล้ว</span></div><div class="text-xs text-ink-400 mt-0.5">วันที่: ${formatDateTH(s.date)} ${s.note ? '• ' + escapeHtml(s.note) : ''}</div>${s.image ? `<button onclick="openLightbox('${s.image}','สลิป: ${escapeHtml(f.name)} -> ${escapeHtml(t.name)}')" class="mt-2 bg-porchid-50 text-porchid-700 text-xs font-semibold px-3 py-1 rounded-xl"><i class="fa-solid fa-image mr-1"></i>ดูรูปสลิป</button>` : ''}</div><div class="flex sm:flex-col items-center sm:items-end justify-between"><span class="font-bold">${formatMoney(s.amount)}</span><button onclick="deleteSettlement('${s.id}')" class="text-xs text-ppink-600 hover:underline">ลบรายการ</button></div></div>`;
+          }).join('');
+    }
+
+    function renderMembers() {
+      document.getElementById('members-list-grid').innerHTML = state.members.length === 0
+        ? `<div class="col-span-full text-center py-6 text-ink-400">ยังไม่มีสมาชิก</div>`
+        : state.members.map(m => `<div class="p-4 rounded-2xl border border-[#F0EBF2] bg-cream flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full ${m.color} font-bold flex items-center justify-center">${m.name.charAt(0)}</div><span class="font-semibold">${escapeHtml(m.name)}</span></div><button onclick="deleteMember('${m.id}')" class="p-2 text-ink-400 hover:text-ppink-600"><i class="fa-solid fa-trash-can"></i></button></div>`).join('');
+    }
+
+    // Member actions
+    window.addMember = (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('new-member-name'), name = inp.value.trim();
+      if (!name || state.members.some(m => m.name.toLowerCase() === name.toLowerCase())) return showToast('มีชื่อนี้แล้วหรือชื่อว่าง', 'error');
+      state.members.push({ id: uid('m'), name, color: AVATAR_COLORS[state.members.length % AVATAR_COLORS.length] });
+      inp.value = ''; saveState(); showToast(`เพิ่ม "${name}" แล้ว`);
+    };
+    window.deleteMember = (id) => {
+      if (state.expenses.some(e => e.payerId === id || (e.participantIds || []).includes(id) || (e.customSplits && Number(e.customSplits[id]) > 0))) return showToast('ลบไม่ได้ มีรายการจ่ายผูกอยู่', 'error');
+      state.members = state.members.filter(x => x.id !== id); saveState(); showToast('ลบสมาชิกแล้ว');
+    };
+
+    // Expense modal
+    window.setSplitMode = (mode) => {
+      currentSplitMode = mode;
+      const be = document.getElementById('btn-split-equal'), bc = document.getElementById('btn-split-custom');
+      document.getElementById('split-equal-section').classList.toggle('hidden', mode !== 'equal');
+      document.getElementById('split-custom-section').classList.toggle('hidden', mode === 'equal');
+      be.className = mode === 'equal' ? 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pmint-400 text-ink-900 shadow-sm' : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold text-ink-500';
+      bc.className = mode === 'custom' ? 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pyellow-400 text-ink-900 shadow-sm' : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold text-ink-500';
+      window.onAmountInputChange();
+    };
+    window.onAmountInputChange = () => { window.updateSplitPreview(); window.updateCustomSplitStatus(); };
+    window.openExpenseModal = (editId = null) => {
+      if (state.members.length === 0) { showToast('กรุณาเพิ่มสมาชิกก่อน', 'error'); return window.switchTab('members'); }
+      tempExpImage = null; document.getElementById('exp-image-preview-wrap').classList.add('hidden'); document.getElementById('exp-image-input').value = '';
+      document.getElementById('exp-payer').innerHTML = state.members.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+      document.getElementById('exp-participants-container').innerHTML = state.members.map(m => `<label class="cursor-pointer"><input type="checkbox" value="${m.id}" class="exp-part-checkbox peer sr-only" checked onchange="updateSplitPreview()" /><div class="px-3.5 py-1.5 rounded-xl border bg-white text-xs font-medium peer-checked:bg-pmint-400 peer-checked:font-semibold">${escapeHtml(m.name)}</div></label>`).join('');
+      document.getElementById('custom-splits-container').innerHTML = state.members.map(m => `<div class="flex items-center justify-between gap-3 bg-white px-3 py-2 rounded-xl border"><span class="text-sm font-medium">${escapeHtml(m.name)}</span><input type="number" step="0.01" min="0" data-member-id="${m.id}" placeholder="0.00" oninput="updateCustomSplitStatus()" class="custom-split-input w-24 px-2.5 py-1.5 text-sm text-right border border-pyellow-200 rounded-xl font-semibold" /></div>`).join('');
+
+      if (editId) {
+        const exp = state.expenses.find(x => x.id === editId); if (!exp) return;
+        document.getElementById('expense-modal-title').textContent = 'แก้ไขรายจ่าย';
+        document.getElementById('exp-id').value = exp.id; document.getElementById('exp-title').value = exp.title;
+        document.getElementById('exp-amount').value = exp.amount; document.getElementById('exp-date').value = exp.date;
+        document.getElementById('exp-payer').value = exp.payerId;
+        const r = document.querySelector(`input[name="exp-category"][value="${exp.category}"]`); if (r) r.checked = true;
+        if (exp.splitMode === 'custom' && exp.customSplits) {
+          window.setSplitMode('custom');
+          document.querySelectorAll('.custom-split-input').forEach(inp => { const v = exp.customSplits[inp.dataset.memberId]; inp.value = v > 0 ? v : ''; });
+        } else {
+          window.setSplitMode('equal');
+          document.querySelectorAll('.exp-part-checkbox').forEach(cb => cb.checked = (exp.participantIds || []).includes(cb.value));
+        }
+        if (exp.image) { tempExpImage = exp.image; document.getElementById('exp-image-preview').src = exp.image; document.getElementById('exp-image-preview-wrap').classList.remove('hidden'); }
+      } else {
+        document.getElementById('expense-modal-title').textContent = 'เพิ่มรายจ่ายใหม่';
+        document.getElementById('exp-id').value = ''; document.getElementById('expense-form').reset();
+        document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+        window.setSplitMode('equal');
+      }
+      window.onAmountInputChange();
+      document.getElementById('expense-modal').classList.replace('hidden', 'flex');
+    };
+    window.editExpense = (id) => window.openExpenseModal(id);
+    window.closeExpenseModal = () => document.getElementById('expense-modal').classList.replace('flex', 'hidden');
+    window.toggleSelectAllParticipants = () => {
+      const cbs = [...document.querySelectorAll('.exp-part-checkbox')], all = cbs.every(c => c.checked);
+      cbs.forEach(c => c.checked = !all); window.updateSplitPreview();
+    };
+    window.updateSplitPreview = () => {
+      const amt = parseFloat(document.getElementById('exp-amount').value) || 0, n = document.querySelectorAll('.exp-part-checkbox:checked').length;
+      document.getElementById('split-preview-text').textContent = n === 0 ? 'กรุณาเลือกอย่างน้อย 1 คน' : amt > 0 ? `ตกคนละ ${formatMoney(amt / n)} (หาร ${n} คน)` : `เลือกไว้ ${n} คน`;
+    };
+    window.updateCustomSplitStatus = () => {
+      const total = parseFloat(document.getElementById('exp-amount').value) || 0;
+      let sum = 0; document.querySelectorAll('.custom-split-input').forEach(i => sum += parseFloat(i.value) || 0);
+      const diff = Math.round((total - sum) * 100) / 100;
+      document.getElementById('custom-sum-display').textContent = formatMoney(sum);
+      document.getElementById('custom-total-display').textContent = formatMoney(total);
+      document.getElementById('custom-diff-display').textContent = total <= 0 ? 'กรอกยอดรวมก่อน' : Math.abs(diff) <= 0.01 ? '✓ ครบตรงกันแล้ว' : diff > 0 ? `ขาด ${formatMoney(diff)}` : `เกิน ${formatMoney(Math.abs(diff))}`;
+    };
+    window.distributeRemaining = () => {
+      const total = parseFloat(document.getElementById('exp-amount').value) || 0; if (total <= 0) return;
+      const inputs = [...document.querySelectorAll('.custom-split-input')], empty = inputs.filter(i => !i.value || parseFloat(i.value) === 0);
+      let used = 0; inputs.forEach(i => { if (!empty.includes(i)) used += parseFloat(i.value) || 0; });
+      const rem = Math.round((total - used) * 100) / 100;
+      const target = empty.length ? empty : inputs, amt = empty.length ? rem : total;
+      if (amt <= 0) return;
+      const per = Math.floor((amt / target.length) * 100) / 100; let acc = 0;
+      target.forEach((inp, idx) => { if (idx === target.length - 1) inp.value = (amt - acc).toFixed(2); else { inp.value = per.toFixed(2); acc += per; } });
+      window.updateCustomSplitStatus();
+    };
+    window.clearCustomSplits = () => { document.querySelectorAll('.custom-split-input').forEach(i => i.value = ''); window.updateCustomSplitStatus(); };
+    window.saveExpense = (e) => {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('exp-amount').value);
+      let participantIds = [], customSplits = null;
+      if (currentSplitMode === 'equal') {
+        participantIds = [...document.querySelectorAll('.exp-part-checkbox:checked')].map(c => c.value);
+        if (!participantIds.length) return showToast('เลือกคนหารอย่างน้อย 1 คน', 'error');
+      } else {
+        customSplits = {}; let sum = 0;
+        document.querySelectorAll('.custom-split-input').forEach(i => { const v = parseFloat(i.value) || 0; if (v > 0) { customSplits[i.dataset.memberId] = Math.round(v * 100) / 100; participantIds.push(i.dataset.memberId); sum += v; } });
+        if (!participantIds.length || Math.abs(amount - sum) > 0.02) return showToast('ยอดที่ระบุเองยังไม่ตรงกับยอดรวม', 'error');
+      }
+      const id = document.getElementById('exp-id').value;
+      const data = { id: id || uid('e'), title: document.getElementById('exp-title').value.trim(), amount, date: document.getElementById('exp-date').value, category: document.querySelector('input[name="exp-category"]:checked').value, payerId: document.getElementById('exp-payer').value, splitMode: currentSplitMode, participantIds, customSplits, image: tempExpImage };
+      if (id) { const idx = state.expenses.findIndex(x => x.id === id); if (idx !== -1) state.expenses[idx] = data; } else state.expenses.unshift(data);
+      saveState(); window.closeExpenseModal(); showToast('บันทึก & ซิงก์รายจ่ายแล้ว');
+    };
+    window.deleteExpense = (id) => { state.expenses = state.expenses.filter(x => x.id !== id); saveState(); showToast('ลบรายการแล้ว'); };
+
+    // Settlement modal
+    window.openSettleModal = (fromId, toId, amount) => {
+      tempSettleImage = null; document.getElementById('settle-image-preview-wrap').classList.add('hidden'); document.getElementById('settle-image-input').value = '';
+      document.getElementById('settle-from-id').value = fromId; document.getElementById('settle-to-id').value = toId;
+      document.getElementById('settle-from-name').textContent = getMember(fromId).name; document.getElementById('settle-to-name').textContent = getMember(toId).name;
+      document.getElementById('settle-amount-display').textContent = formatMoney(amount); document.getElementById('settle-amount').value = amount.toFixed(2);
+      document.getElementById('settle-date').value = new Date().toISOString().split('T')[0]; document.getElementById('settle-note').value = '';
+      document.getElementById('settle-modal').classList.replace('hidden', 'flex');
+    };
+    window.closeSettleModal = () => document.getElementById('settle-modal').classList.replace('flex', 'hidden');
+    window.saveSettlement = (e) => {
+      e.preventDefault();
+      state.settlements.unshift({ id: uid('s'), fromId: document.getElementById('settle-from-id').value, toId: document.getElementById('settle-to-id').value, amount: parseFloat(document.getElementById('settle-amount').value), date: document.getElementById('settle-date').value, note: document.getElementById('settle-note').value.trim(), image: tempSettleImage });
+      saveState(); window.closeSettleModal(); showToast('บันทึกการโอนเงินเรียบร้อย');
+    };
+    window.deleteSettlement = (id) => { state.settlements = state.settlements.filter(x => x.id !== id); saveState(); showToast('ลบประวัติแล้ว'); };
+
+    // Image compression (smaller for Firestore 1MB doc limit)
+    window.handleImageUpload = (event, target) => {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 550; let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+          const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const url = canvas.toDataURL('image/jpeg', 0.52);
+          if (target === 'exp') { tempExpImage = url; document.getElementById('exp-image-preview').src = url; document.getElementById('exp-image-preview-wrap').classList.remove('hidden'); }
+          else { tempSettleImage = url; document.getElementById('settle-image-preview').src = url; document.getElementById('settle-image-preview-wrap').classList.remove('hidden'); }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    window.clearUploadedImage = (target) => {
+      if (target === 'exp') { tempExpImage = null; document.getElementById('exp-image-preview-wrap').classList.add('hidden'); document.getElementById('exp-image-input').value = ''; }
+      else { tempSettleImage = null; document.getElementById('settle-image-preview-wrap').classList.add('hidden'); document.getElementById('settle-image-input').value = ''; }
+    };
+    window.openLightbox = (src, cap = '') => { document.getElementById('lightbox-img').src = src; document.getElementById('lightbox-caption').textContent = cap; document.getElementById('lightbox-modal').classList.replace('hidden', 'flex'); };
+    window.closeLightbox = () => document.getElementById('lightbox-modal').classList.replace('flex', 'hidden');
+    window.openSettingsModal = () => document.getElementById('settings-modal').classList.replace('hidden', 'flex');
+    window.closeSettingsModal = () => document.getElementById('settings-modal').classList.replace('flex', 'hidden');
+    window.resetToSampleData = () => { state = getDefaultSampleData(); saveState(); window.closeSettingsModal(); showToast('รีเซ็ตเป็นข้อมูลตัวอย่างแล้ว'); };
+    window.clearAllData = () => { state = { members: [], expenses: [], settlements: [] }; saveState(); window.closeSettingsModal(); showToast('ล้างข้อมูลห้องนี้แล้ว'); window.switchTab('members'); };
 
     connectRoom(currentRoom);
   </script>
